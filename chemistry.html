@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中考化学默写测验卷</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Serif SC', 'SimSun', serif; 
+            background-color: #f3f4f6;
+        }
+
+        sub { font-size: 0.7em; vertical-align: sub; }
+        .input-line { border-bottom: 1px solid #000; display: inline-block; min-height: 1.5em; padding: 0 5px; }
+        .tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: bold; background-color: #eff6ff; }
+        .tab-inactive { color: #6b7280; cursor: pointer; }
+        .tab-inactive:hover { color: #1f2937; background-color: #f9fafb; }
+        .answer-text { font-family: 'Arial', sans-serif; color: #ef4444; font-weight: bold; }
+        .answer-hidden { visibility: hidden; }
+
+        /* === 打印专用样式 (v3.5 垂直极限压缩版) === */
+        @media print {
+            @page {
+                size: A4 landscape; /* 强制横向 */
+                margin: 5mm;        /* 极窄边距 */
+            }
+            html, body {
+                height: 100%;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white;
+            }
+            .no-print { display: none !important; }
+            
+            .print-container {
+                width: 100% !important;
+                max-width: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .header-info { 
+                margin-bottom: 5px !important; 
+                padding-bottom: 2px !important;
+                border-bottom-width: 1px !important;
+            }
+            .header-info span { font-size: 14px !important; }
+            .header-info .font-bold { font-size: 14px !important; }
+            
+            .section-formula h2 { 
+                margin-top: 0 !important; 
+                margin-bottom: 4px !important; 
+                font-size: 14px !important;
+                border-left-width: 2px !important;
+            }
+            .grid-cols-5 { gap: 4px !important; row-gap: 8px !important; } 
+            .formula-item { margin-bottom: 0 !important; }
+            .formula-item .input-line { height: 20px !important; min-height: 0 !important; } 
+
+            .section-eq { margin-top: 5px !important; }
+            .section-eq h2 { 
+                margin-bottom: 4px !important; 
+                font-size: 14px !important;
+                border-left-width: 2px !important;
+            }
+            
+            #equation-container {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 8px !important; 
+            }
+            .eq-item { margin-bottom: 0 !important; }
+            .eq-item .input-line { padding-bottom: 0 !important; }
+        }
+    </style>
+</head>
+<body class="p-8">
+
+    <!-- 控制面板 -->
+    <div class="no-print fixed top-0 left-0 w-full bg-white shadow-md z-50 p-3 flex flex-wrap gap-3 items-center justify-between border-b border-gray-200">
+        <div class="flex items-center gap-4">
+            <h1 class="text-lg font-bold text-gray-800">🧪 化学默写卷 v3.9 </h1>
+            <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">库: 化<span id="pool-formula">0</span> | 方<span id="pool-eq">0</span></span>
+            <!-- 状态显示区域 -->
+            <span id="sync-status" class="text-xs px-2 py-1 rounded hidden font-bold flex items-center gap-1"></span>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="generateRandomTest()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded shadow text-sm flex items-center gap-1">🎲 换题</button>
+            <button onclick="toggleAnswers()" class="bg-purple-500 hover:bg-purple-600 text-white px-3 py-1.5 rounded shadow text-sm flex items-center gap-1">👁️ 答案</button>
+            <button onclick="openEditor()" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1.5 rounded shadow text-sm flex items-center gap-1">⚙️ 题库</button>
+            <div class="h-6 w-px bg-gray-300 mx-1"></div>
+            <button onclick="printPaper(false)" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded shadow text-sm font-bold flex items-center gap-1">🖨️ 空白卷</button>
+            <button onclick="printPaper(true)" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded shadow text-sm font-bold flex items-center gap-1">🖨️ 答案卷</button>
+        </div>
+    </div>
+
+    <!-- 编辑器模态框 -->
+    <div id="editorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-[60] flex items-center justify-center no-print">
+        <div class="bg-white rounded-lg w-[90%] h-[90%] flex flex-col shadow-xl overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h2 class="text-xl font-bold">配置题库</h2>
+                <button onclick="closeEditor()" class="text-gray-500 hover:text-red-500 text-2xl">&times;</button>
+            </div>
+            <div class="flex border-b px-4 bg-gray-50">
+                <button id="tab-formulas" onclick="switchTab('formulas')" class="px-6 py-3 tab-active transition rounded-t-lg">化学式</button>
+                <button id="tab-equations" onclick="switchTab('equations')" class="px-6 py-3 tab-inactive transition rounded-t-lg">方程式</button>
+                <button id="tab-json" onclick="switchTab('json')" class="px-6 py-3 tab-inactive transition text-purple-600 font-semibold rounded-t-lg">JSON导入/导出</button>
+                <button id="tab-remote" onclick="switchTab('remote')" class="px-6 py-3 tab-inactive transition text-blue-600 font-semibold rounded-t-lg">☁️ 远程加载</button>
+            </div>
+            <div class="flex-grow overflow-hidden relative bg-gray-50">
+                <!-- 表格视图 -->
+                <div id="view-table" class="absolute inset-0 overflow-y-auto p-4 flex flex-col">
+                    <table class="w-full bg-white shadow-sm rounded-lg overflow-hidden">
+                        <thead class="bg-gray-100 text-gray-700 text-left sticky top-0 z-10 shadow-sm">
+                            <tr><th class="p-3 w-16 text-center">序号</th><th class="p-3 w-1/3">题目</th><th class="p-3">答案</th><th class="p-3 w-20 text-center">操作</th></tr>
+                        </thead>
+                        <tbody id="editor-list"></tbody>
+                    </table>
+                    <button onclick="addNewRow()" class="mt-4 w-full py-3 border-2 border-dashed border-gray-300 text-gray-500 rounded hover:border-blue-500 font-bold">+ 添加一行</button>
+                    <div class="h-10"></div>
+                </div>
+                <!-- JSON视图 -->
+                <div id="view-json" class="absolute inset-0 p-4 flex flex-col hidden">
+                    <div class="text-sm text-gray-500 mb-2">您可以将此处的 JSON 复制并保存到 GitHub Gist，获取 Raw 链接后用于远程加载。</div>
+                    <textarea id="json-editor-area" class="flex-grow w-full h-full p-4 font-mono text-sm border rounded shadow-inner outline-none resize-none"></textarea>
+                </div>
+                <!-- 远程加载视图 -->
+                <div id="view-remote" class="absolute inset-0 p-8 flex flex-col hidden items-center justify-start">
+                    <div class="bg-white p-6 rounded-lg shadow-md w-full max-w-2xl border">
+                        <h3 class="text-lg font-bold mb-4">从 URL 加载题库</h3>
+                        <p class="text-sm text-gray-600 mb-4">
+                            输入 JSON 文件的 Raw 链接（例如 GitHub Gist 的 raw 链接）。<br>
+                            本次更新已加入<strong>强制刷新机制</strong>，每次加载都会忽略缓存，获取最新数据。
+                        </p>
+                        <div id="file-protocol-warning" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4" role="alert">
+                            <p class="font-bold">⚠️ 检测到本地文件运行 (file://)</p>
+                            <p>浏览器禁止本地文件访问网络。请使用 VS Code Live Server 或将网页上传到服务器，否则点击下方按钮会报错。</p>
+                        </div>
+                        <div class="flex gap-2 mb-4">
+                            <input type="text" id="remote-url-input" placeholder="https://gist.githubusercontent.com/user/id/raw/data.json" class="flex-grow border rounded px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                            <button onclick="fetchFromUrl()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">立即加载</button>
+                        </div>
+                        <div id="fetch-msg" class="text-sm min-h-[20px]"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t flex items-center bg-white z-20">
+                <button onclick="resetToDefault()" class="text-red-500 hover:text-red-700 underline text-sm mr-auto">🗑️ 恢复默认</button>
+                <div class="flex gap-3">
+                    <button onclick="closeEditor()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">取消</button>
+                    <button onclick="saveAndRegenerate()" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-bold">保存并生成</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 试卷区域 -->
+    <div class="print-container max-w-[297mm] mx-auto bg-white shadow-lg p-10 mt-16 mb-10 min-h-[210mm]">
+        <div class="header-info flex justify-between items-end border-b-2 border-black pb-2 mb-4">
+            <div class="text-left w-1/4">
+                <span class="font-bold text-lg">姓名：</span>
+                <span class="inline-block border-b border-black w-32">&nbsp;</span>
+            </div>
+            <div class="text-center w-1/2"></div>
+            <div class="text-right w-1/4">
+                <span class="font-bold text-lg">得分：</span>
+                <span class="inline-block border-b border-black w-20 text-center text-xl text-red-600 font-bold" id="total-score"></span>
+                <span class="text-sm">/100</span>
+            </div>
+        </div>
+
+        <div class="mb-4 section-formula">
+            <h2 class="text-base font-bold mb-3 border-l-4 border-black pl-2">一、化学式书写 <span class="text-xs font-normal text-gray-600">(共20空，每空3分，共60分)</span></h2>
+            <div class="grid grid-cols-5 gap-x-4 gap-y-6 text-sm" id="formula-container"></div>
+        </div>
+
+        <div class="section-eq">
+            <h2 class="text-base font-bold mb-3 border-l-4 border-black pl-2">二、化学方程式书写 <span class="text-xs font-normal text-gray-600">(共5题，每题8分，共40分)</span></h2>
+            <div class="flex flex-col gap-4 text-sm" id="equation-container"></div>
+        </div>
+        
+        <div class="mt-4 text-center text-[10px] text-gray-300 no-print">本试卷由化学默写卷生成器自动生成</div>
+    </div>
+
+<script>
+    // ==========================================
+    // 配置区域：在此处填入您的 GitHub JSON Raw 链接
+    const REMOTE_CONFIG_URL = "https://gist.githubusercontent.com/black19971106/a922dc43406b92742bcdac508c4f310b/raw/5ac7c977881a42742f22ff8c2ad95c3527134f39/chemistry_data.json"; 
+    // ==========================================
+
+    const STORAGE_KEY = 'chemistry_test_v3_data';
+    const DEFAULT_DATA = {
+        formulas: [
+            { name: "水", ans: "H2O" }, { name: "硝酸", ans: "HNO3" }, { name: "盐酸", ans: "HCl" }, { name: "硫酸", ans: "H2SO4" }, { name: "碳酸", ans: "H2CO3" },
+            { name: "氨水", ans: "NH3·H2O" }, { name: "硝酸铵", ans: "NH4NO3" }, { name: "氯化铵", ans: "NH4Cl" }, { name: "硫酸铵", ans: "(NH4)2SO4" }, { name: "碳酸铵", ans: "(NH4)2CO3" },
+            { name: "氢氧化钾", ans: "KOH" }, { name: "硝酸钾", ans: "KNO3" }, { name: "氯化钾", ans: "KCl" }, { name: "硫酸钾", ans: "K2SO4" }, { name: "碳酸钾", ans: "K2CO3" },
+            { name: "氢氧化钠", ans: "NaOH" }, { name: "硝酸钠", ans: "NaNO3" }, { name: "氯化钠", ans: "NaCl" }, { name: "硫酸钠", ans: "Na2SO4" }, { name: "碳酸钠", ans: "Na2CO3" },
+            { name: "氢氧化钙", ans: "Ca(OH)2" }, { name: "硝酸钙", ans: "Ca(NO3)2" }, { name: "氯化钙", ans: "CaCl2" }, { name: "硫酸钙", ans: "CaSO4" }, { name: "碳酸钙", ans: "CaCO3" },
+            { name: "氢氧化镁", ans: "Mg(OH)2" }, { name: "硝酸镁", ans: "Mg(NO3)2" }, { name: "氯化镁", ans: "MgCl2" }, { name: "硫酸镁", ans: "MgSO4" },
+            { name: "氢氧化铝", ans: "Al(OH)3" }, { name: "硝酸铝", ans: "Al(NO3)3" }, { name: "氯化铝", ans: "AlCl3" }, { name: "硫酸铝", ans: "Al2(SO4)3" },
+            { name: "氢氧化锌", ans: "Zn(OH)2" }, { name: "硝酸锌", ans: "Zn(NO3)2" }, { name: "氯化锌", ans: "ZnCl2" }, { name: "硫酸锌", ans: "ZnSO4" },
+            { name: "氢氧化亚铁", ans: "Fe(OH)2" }, { name: "硝酸亚铁", ans: "Fe(NO3)2" }, { name: "氯化亚铁", ans: "FeCl2" }, { name: "硫酸亚铁", ans: "FeSO4" },
+            { name: "氢氧化铁", ans: "Fe(OH)3" }, { name: "硝酸铁", ans: "Fe(NO3)3" }, { name: "氯化铁", ans: "FeCl3" }, { name: "硫酸铁", ans: "Fe2(SO4)3" },
+            { name: "氢氧化铜", ans: "Cu(OH)2" }, { name: "硝酸铜", ans: "Cu(NO3)2" }, { name: "氯化铜", ans: "CuCl2" }, { name: "硫酸铜", ans: "CuSO4" }
+        ],
+        equations: [
+            { name: "铁丝燃烧", ans: "3Fe + 2O2 =(点燃)=> Fe3O4" },
+            { name: "红磷燃烧", ans: "4P + 5O2 =(点燃)=> 2P2O5" },
+            { name: "镁条燃烧", ans: "2Mg + O2 =(点燃)=> 2MgO" },
+            { name: "木炭不充分燃烧", ans: "2C + O2 =(点燃)=> 2CO" },
+            { name: "空气中铜粉加热", ans: "2Cu + O2 =(加热)=> 2CuO" },
+            { name: "高锰酸钾分解", ans: "2KMnO4 =(加热)=> K2MnO4 + MnO2 + O2↑" },
+            { name: "过氧化氢分解", ans: "2H2O2 =(MnO2)=> 2H2O + O2↑" },
+            { name: "水通电分解", ans: "2H2O =(通电)=> 2H2 + O2↑" },
+            { name: "碳酸钠粉末和稀盐酸反应", ans: "Na2CO3 + 2HCl == 2NaCl + H2O + CO2↑" },
+            { name: "铁丝放到硫酸铜溶液中", ans: "Fe + CuSO4 == FeSO4 + Cu" },
+            { name: "木炭还原氧化铜", ans: "C + 2CuO =(高温)=> 2Cu + CO2↑" },
+            { name: "木炭还原氧化铁", ans: "3C + 2Fe2O3 =(高温)=> 4Fe + 3CO2↑" },
+            { name: "木炭还原四氧化三铁", ans: "2C + Fe3O4 =(高温)=> 3Fe + 2CO2↑" },
+            { name: "二氧化碳通过灼热的焦炭", ans: "C + CO2 =(高温)=> 2CO" },
+            { name: "一氧化碳还原氧化铜", ans: "CO + CuO =(加热)=> Cu + CO2" },
+            { name: "一氧化碳还原氧化铁", ans: "3CO + Fe2O3 =(高温)=> 2Fe + 3CO2" },
+            { name: "一氧化碳还原四氧化三铁", ans: "4CO + Fe3O4 =(高温)=> 3Fe + 4CO2" },
+            { name: "二氧化碳通入紫色石蕊溶液", ans: "H2O + CO2 == H2CO3" },
+            { name: "碳酸不稳定易分解", ans: "H2CO3 == H2O + CO2↑" },
+            { name: "二氧化碳能使澄清石灰水变浑浊", ans: "Ca(OH)2 + CO2 == CaCO3↓ + H2O" },
+            { name: "实验室制备二氧化碳", ans: "CaCO3 + 2HCl == CaCl2 + H2O + CO2↑" },
+            { name: "工业制备二氧化碳", ans: "CaCO3 =(高温)=> CaO + CO2↑" },
+            { name: "酒精燃烧", ans: "C2H5OH + 3O2 =(点燃)=> 2CO2 + 3H2O" },
+            { name: "氧化钙和水反应", ans: "CaO + H2O == Ca(OH)2" }
+        ]
+    };
+
+    let fullData, testData = { formulas: [], equations: [] }, showAnswers = false, currentTab = 'formulas';
+
+    function formatChem(str) {
+        if (!str) return "";
+        let html = str.replace(/=\((.*?)\)=>/g, '<span class="px-1 text-xs text-gray-600 relative -top-1 font-normal">$1 &rarr;</span>'); 
+        html = html.replace(/==/g, '&nbsp;=&nbsp;');
+        return html.replace(/([A-Za-z\)])(\d+)/g, '$1<sub>$2</sub>');
+    }
+
+    function generateRandomTest() {
+        const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+        testData.formulas = pick(fullData.formulas, 20);
+        testData.equations = pick(fullData.equations, 5);
+        renderTest();
+        document.getElementById('pool-formula').innerText = fullData.formulas.length;
+        document.getElementById('pool-eq').innerText = fullData.equations.length;
+    }
+
+    function renderTest() {
+        const fc = document.getElementById('formula-container');
+        fc.innerHTML = testData.formulas.map((item, i) => `
+            <div class="flex flex-col mb-1 formula-item">
+                <div class="mb-0 text-gray-800 font-serif truncate text-sm" title="${item.name}"><span class="mr-1 font-bold text-gray-500">${i+1}.</span>${item.name}</div>
+                <div class="input-line text-center h-7 flex items-end justify-center">
+                    <span class="${showAnswers ? 'answer-text' : 'answer-hidden'} text-sm">${formatChem(item.ans)}</span>
+                </div>
+            </div>`).join('');
+
+        const ec = document.getElementById('equation-container');
+        ec.innerHTML = testData.equations.map((item, i) => `
+            <div class="flex items-end w-full eq-item">
+                <div class="whitespace-nowrap mr-2 text-base font-serif"><span class="font-bold text-gray-500 mr-1">${i+1}.</span>${item.name}：</div>
+                <div class="flex-grow border-b border-black relative text-center pb-0 min-h-[1.5em] flex items-end justify-center">
+                     <span class="${showAnswers ? 'answer-text' : 'answer-hidden'} text-lg leading-none mb-1">${formatChem(item.ans)}</span>
+                </div>
+            </div>`).join('');
+    }
+
+    function toggleAnswers() { showAnswers = !showAnswers; renderTest(); }
+    function printPaper(ans) { showAnswers = ans; renderTest(); setTimeout(() => window.print(), 100); }
+    
+    function openEditor() { document.getElementById('editorModal').classList.remove('hidden'); switchTab('formulas'); }
+    function closeEditor() { document.getElementById('editorModal').classList.add('hidden'); }
+    function switchTab(tab) {
+        if(currentTab==='json'&&tab!=='json') {
+            try { const p = JSON.parse(document.getElementById('json-editor-area').value); if(Array.isArray(p.formulas)) fullData=p; } catch(e){return alert("JSON错");}
+        }
+        currentTab = tab;
+        ['formulas','equations','json','remote'].forEach(t => document.getElementById(`tab-${t}`).className = t===tab ? 'px-6 py-3 tab-active rounded-t-lg' : 'px-6 py-3 tab-inactive rounded-t-lg');
+        
+        document.getElementById('view-table').classList.toggle('hidden', tab==='json' || tab==='remote');
+        document.getElementById('view-json').classList.toggle('hidden', tab!=='json');
+        document.getElementById('view-remote').classList.toggle('hidden', tab!=='remote');
+
+        if (tab === 'remote' && window.location.protocol === 'file:') {
+            document.getElementById('file-protocol-warning').classList.remove('hidden');
+        } else {
+            document.getElementById('file-protocol-warning').classList.add('hidden');
+        }
+
+        if(tab==='json') document.getElementById('json-editor-area').value = JSON.stringify(fullData, null, 4);
+        else if(tab!=='remote') renderEditorList();
+    }
+    
+    function renderEditorList() {
+        const list = document.getElementById('editor-list');
+        const data = currentTab==='formulas' ? fullData.formulas : fullData.equations;
+        list.innerHTML = data.map((item, i) => `
+            <tr class="border-b hover:bg-gray-50">
+                <td class="p-2 text-center text-gray-500">${i+1}</td>
+                <td class="p-2"><input value="${item.name}" onchange="updateItem(${i},'name',this.value)" class="w-full border rounded px-2 py-1 outline-none"></td>
+                <td class="p-2"><input value="${item.ans}" onchange="updateItem(${i},'ans',this.value)" class="w-full border rounded px-2 py-1 outline-none font-mono text-sm"></td>
+                <td class="p-2 text-center"><button onclick="deleteItem(${i})" class="text-red-500 hover:bg-red-100 p-1 rounded">🗑️</button></td>
+            </tr>`).join('');
+    }
+
+    function updateItem(i,k,v) { (currentTab==='formulas'?fullData.formulas:fullData.equations)[i][k]=v; }
+    function deleteItem(i) { if(confirm("删除?")) { (currentTab==='formulas'?fullData.formulas:fullData.equations).splice(i,1); renderEditorList(); } }
+    function addNewRow() { (currentTab==='formulas'?fullData.formulas:fullData.equations).push({name:"",ans:""}); renderEditorList(); setTimeout(()=>document.getElementById('view-table').scrollTop=99999,100); }
+    
+    function saveAndRegenerate() {
+        if(currentTab==='json') {
+            try { fullData = JSON.parse(document.getElementById('json-editor-area').value); } catch(e){return alert("JSON错");}
+        }
+        fullData.formulas = fullData.formulas.filter(i=>i.name.trim());
+        fullData.equations = fullData.equations.filter(i=>i.name.trim());
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fullData)); } catch(e){ alert("无法保存到本地"); }
+        closeEditor(); generateRandomTest(); alert("已更新！");
+    }
+    
+    function resetToDefault() {
+        if(confirm("恢复默认？")) {
+            localStorage.removeItem(STORAGE_KEY);
+            fullData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            closeEditor(); generateRandomTest(); alert("已恢复");
+        }
+    }
+
+    // === 远程加载逻辑 (核心修复) ===
+    async function fetchFromUrl(urlToFetch) {
+        if (window.location.protocol === 'file:') {
+            const msg = document.getElementById('fetch-msg');
+            msg.innerHTML = "❌ 本地文件(file://)无法直接联网，请上传到服务器或使用Live Server";
+            msg.className = "text-sm text-red-600 font-bold";
+            updateStatus("❌ 同步受限", "bg-red-100 text-red-700");
+            return false;
+        }
+
+        const url = urlToFetch || document.getElementById('remote-url-input').value;
+        if(!url) return;
+        
+        const msg = document.getElementById('fetch-msg');
+        msg.innerHTML = "⏳ 正在同步远程数据...";
+        msg.className = "text-sm text-blue-500";
+        updateStatus("☁️ 同步中...", "bg-blue-100 text-blue-700");
+
+        try {
+            // 核心修复：添加时间戳参数 t=Date.now() 强制防止浏览器缓存
+            const fetchUrl = url + (url.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+            const res = await fetch(fetchUrl);
+            
+            if(!res.ok) throw new Error("HTTP " + res.status);
+            const json = await res.json();
+            
+            if(Array.isArray(json.formulas) && Array.isArray(json.equations)) {
+                fullData = json;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(fullData)); // 强行覆盖本地
+                
+                msg.innerHTML = "✅ 同步成功！数据已覆盖本地。";
+                msg.className = "text-sm text-green-600 font-bold";
+                updateStatus("✅ 已同步远程", "bg-green-100 text-green-700");
+
+                setTimeout(() => {
+                   if(!urlToFetch) { // 手动触发
+                       closeEditor();
+                       generateRandomTest();
+                   }
+                }, 800);
+                return true;
+            } else {
+                throw new Error("JSON格式错误");
+            }
+        } catch(e) {
+            console.error(e);
+            msg.innerText = "❌ 失败: " + e.message;
+            msg.className = "text-sm text-red-500";
+            updateStatus("❌ 同步失败", "bg-red-100 text-red-700");
+            return false;
+        }
+    }
+
+    function updateStatus(text, classes) {
+        const s = document.getElementById('sync-status');
+        s.innerText = text;
+        s.className = "text-xs px-2 py-1 rounded font-bold " + classes;
+        s.classList.remove('hidden');
+    }
+
+    window.onload = async function() {
+        try { 
+            const local = localStorage.getItem(STORAGE_KEY);
+            if(local) fullData = JSON.parse(local);
+            else fullData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        } catch(e) { 
+            fullData = JSON.parse(JSON.stringify(DEFAULT_DATA)); 
+        }
+
+        generateRandomTest(); // 先用本地数据渲染，避免白屏
+
+        // 如果配置了远程URL，尝试在后台加载并覆盖
+        if(REMOTE_CONFIG_URL && REMOTE_CONFIG_URL.trim() !== "") {
+            const success = await fetchFromUrl(REMOTE_CONFIG_URL);
+            if(success) generateRandomTest(); // 只有成功了才刷新界面
+        }
+    };
+</script>
+</body>
+</html>
