@@ -14,12 +14,12 @@
         }
 
         sub { font-size: 0.7em; vertical-align: sub; }
-        。input-line { border-bottom: 1px solid #000; display: inline-block; min-height: 1.5em; padding: 0 5px; }
-        。tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: bold; background-color: #eff6ff; }
-        。tab-inactive { color: #6b7280; cursor: pointer; }
-        。tab-inactive:hover { color: #1f2937; background-color: #f9fafb; }
-        。answer-text { font-family: 'Arial', sans-serif; color: #ef4444; font-weight: bold; }
-        。answer-hidden { visibility: hidden; }
+        .input-line { border-bottom: 1px solid #000; display: inline-block; min-height: 1.5em; padding: 0 5px; }
+        .tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: bold; background-color: #eff6ff; }
+        .tab-inactive { color: #6b7280; cursor: pointer; }
+        .tab-inactive:hover { color: #1f2937; background-color: #f9fafb; }
+        .answer-text { font-family: 'Arial', sans-serif; color: #ef4444; font-weight: bold; }
+        .answer-hidden { visibility: hidden; }
 
         /* === 打印专用样式 (v3.5 垂直极限压缩版) === */
         @media print {
@@ -33,7 +33,7 @@
                 padding: 0 !important;
                 background: white;
             }
-            。no-print { display: none !important; }
+            .no-print { display: none !important; }
             
             .print-container {
                 width: 100% !important;
@@ -83,7 +83,7 @@
     <!-- 控制面板 -->
     <div class="no-print fixed top-0 left-0 w-full bg-white shadow-md z-50 p-3 flex flex-wrap gap-3 items-center justify-between border-b border-gray-200">
         <div class="flex items-center gap-4">
-            <h1 class="text-lg font-bold text-gray-800">🧪 化学默写卷 v3.9 </h1>
+            <h1 class="text-lg font-bold text-gray-800">🧪 化学默写卷 v3.9</h1>
             <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">库: 化<span id="pool-formula">0</span> | 方<span id="pool-eq">0</span></span>
             <!-- 状态显示区域 -->
             <span id="sync-status" class="text-xs px-2 py-1 rounded hidden font-bold flex items-center gap-1"></span>
@@ -412,5 +412,4 @@
     };
 </script>
 </body>
-
 </html>
